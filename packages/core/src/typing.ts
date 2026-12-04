@@ -2,8 +2,6 @@ import type { Options as EJSOptions } from 'ejs'
 import type { Options as MinifyOptions } from 'html-minifier-terser'
 import type { HtmlTagDescriptor } from 'vite'
 
-export type Entry = string | Record<string, string>
-
 export interface InjectOptions {
   /**
    * @description Data injected into the html template
@@ -19,8 +17,16 @@ export interface InjectOptions {
 }
 
 export interface PageOption {
-  filename: string
-  template: string
+  /**
+   * @description html file name
+   * @default 'index.html'
+   */
+  filename?: string
+  /**
+   * @description template path, relative to `root`
+   * @default 'index.html'
+   */
+  template?: string
   entry?: string
   /**
    * @description Inject options for this page

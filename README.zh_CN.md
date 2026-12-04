@@ -201,15 +201,15 @@ v5 是一次现代化重构：清理了隐式行为与命名不一致，并大�
 
 ### UserOptions
 
-| 参数               | 类型                     | 默认值        | 说明                                         |
-| ------------------ | ------------------------ | ------------- | -------------------------------------------- |
-| entry              | `string`                 | `src/main.ts` | 入口文件                                     |
-| template           | `string`                 | `index.html`  | 模板的相对路径                               |
-| inject             | `InjectOptions`          | -             | 注入 HTML 的数据                             |
-| minify             | `boolean｜MinifyOptions` | -             | 是否压缩 html                                |
-| pages              | `PageOption`             | -             | 多页配置                                     |
-| staticPathPrefixes | `string[]`               | `[]`          | 绕过 dev server history fallback 的 URL 前缀 |
-| verbose            | `boolean`                | `false`       | 输出警告日志（如模板 entry 脚本被移除时）    |
+| 参数               | 类型                     | 默认值       | 说明                                         |
+| ------------------ | ------------------------ | ------------ | -------------------------------------------- |
+| entry              | `string`                 | -            | 入口文件                                     |
+| template           | `string`                 | `index.html` | 模板的相对路径                               |
+| inject             | `InjectOptions`          | -            | 注入 HTML 的数据                             |
+| minify             | `boolean｜MinifyOptions` | `true`       | 是否压缩 html                                |
+| pages              | `PageOption`             | `[]`         | 多页配置                                     |
+| staticPathPrefixes | `string[]`               | `[]`         | 绕过 dev server history fallback 的 URL 前缀 |
+| verbose            | `boolean`                | `false`      | 输出警告日志（如模板 entry 脚本被移除时）    |
 
 ### InjectOptions
 
@@ -230,12 +230,12 @@ v5 是一次现代化重构：清理了隐式行为与命名不一致，并大�
 
 ### PageOption
 
-| 参数     | 类型            | 默认值        | 说明             |
-| -------- | --------------- | ------------- | ---------------- |
-| filename | `string`        | -             | html 文件名      |
-| template | `string`        | `index.html`  | 模板的相对路径   |
-| entry    | `string`        | `src/main.ts` | 入口文件         |
-| inject   | `InjectOptions` | -             | 注入 HTML 的数据 |
+| 参数     | 类型            | 默认值       | 说明             |
+| -------- | --------------- | ------------ | ---------------- |
+| filename | `string`        | `index.html` | html 文件名      |
+| template | `string`        | `index.html` | 模板的相对路径   |
+| entry    | `string`        | -            | 入口文件         |
+| inject   | `InjectOptions` | -            | 注入 HTML 的数据 |
 
 ### MinifyOptions
 

@@ -1,3 +1,18 @@
+# [5.1.2] (2026-12-04)
+
+### Bug Fixes
+
+- dev server：代理前缀按路径边界匹配，`/apifoo` 不再被误判为 `/api` 代理而跳过 history fallback
+- `staticPathPrefixes` 与代理前缀统一忽略首尾 `/`，`/api/` 与 `/api` 行为一致
+- `template` 支持 `./` 前缀；输入 key、rewrite 规则与 URL 共用同一归一化路径，不再产出 `.-static.html` 这类错误文件名
+
+### Chores
+
+- CI 补 `check:wrap` 与 `playground-base` 构建，lint / format 改走 npm script
+- 内部整理：页面路由收敛为 `PageRoute`，`createInput` 去掉双重类型断言，空目录清理改用单次 `rmdir`，删除未使用的 `Entry` 与 `utils/index.ts`
+- README 修正 `entry` / `minify` / `filename` 的默认值
+- 全仓版本同步至 5.1.2
+
 # [5.1.1] (2026-12-04)
 
 ### Dependencies

@@ -201,15 +201,15 @@ v5 is a modernization release. It cleans up hidden behaviors and inconsistent na
 
 ### UserOptions
 
-| Parameter          | Types                    | Default       | Description                                                       |
-| ------------------ | ------------------------ | ------------- | ----------------------------------------------------------------- |
-| entry              | `string`                 | `src/main.ts` | entry file path                                                   |
-| template           | `string`                 | `index.html`  | relative path to the template                                     |
-| inject             | `InjectOptions`          | -             | Data injected into HTML                                           |
-| minify             | `boolean｜MinifyOptions` | -             | whether to compress html                                          |
-| pages              | `PageOption`             | -             | Multi-page configuration                                          |
-| staticPathPrefixes | `string[]`               | `[]`          | URL prefixes that bypass the dev-server history fallback          |
-| verbose            | `boolean`                | `false`       | output warning log (e.g. when template entry scripts are removed) |
+| Parameter          | Types                    | Default      | Description                                                       |
+| ------------------ | ------------------------ | ------------ | ----------------------------------------------------------------- |
+| entry              | `string`                 | -            | entry file path                                                   |
+| template           | `string`                 | `index.html` | relative path to the template                                     |
+| inject             | `InjectOptions`          | -            | Data injected into HTML                                           |
+| minify             | `boolean｜MinifyOptions` | `true`       | whether to compress html                                          |
+| pages              | `PageOption`             | `[]`         | Multi-page configuration                                          |
+| staticPathPrefixes | `string[]`               | `[]`         | URL prefixes that bypass the dev-server history fallback          |
+| verbose            | `boolean`                | `false`      | output warning log (e.g. when template entry scripts are removed) |
 
 ### InjectOptions
 
@@ -230,12 +230,12 @@ By default, the contents of the `.env` file will be injected into index.html, si
 
 ### PageOption
 
-| Parameter | Types           | Default       | Description                   |
-| --------- | --------------- | ------------- | ----------------------------- |
-| filename  | `string`        | -             | html file name                |
-| template  | `string`        | `index.html`  | relative path to the template |
-| entry     | `string`        | `src/main.ts` | entry file path               |
-| inject    | `InjectOptions` | -             | Data injected into HTML       |
+| Parameter | Types           | Default      | Description                   |
+| --------- | --------------- | ------------ | ----------------------------- |
+| filename  | `string`        | `index.html` | html file name                |
+| template  | `string`        | `index.html` | relative path to the template |
+| entry     | `string`        | -            | entry file path               |
+| inject    | `InjectOptions` | -            | Data injected into HTML       |
 
 ### MinifyOptions
 

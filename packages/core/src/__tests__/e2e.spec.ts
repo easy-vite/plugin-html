@@ -143,6 +143,30 @@ describe('e2e: build', () => {
     expect(other).toContain('other')
   }, 30_000)
 
+  // Regression: a `./` prefixed template used to produce a `.-static.html`
+  // output instead of `index.html`.
+  test('accepts a ./ prefixed template path', async () => {
+    const root = await makeFixture({
+      'static/index.html': SPA_HTML,
+      'src/main.ts': MAIN_TS,
+    })
+    await build({
+      root,
+      logLevel: 'error',
+      plugins: [
+        createHtmlPlugin({
+          entry: 'src/main.ts',
+          template: './static/index.html',
+        }),
+      ],
+      build: {
+        outDir: 'dist',
+      },
+    })
+    const html = await readFile(path.join(root, 'dist/index.html'), 'utf8')
+    expect(html).toContain('<title>app</title>')
+  }, 30_000)
+
   test('moves a subdirectory template back to the bundle root', async () => {
     const root = await makeFixture({
       'static/index.html': SPA_HTML,
@@ -288,5 +312,48 @@ describe('e2e: dev server', () => {
       },
     })
     expect(await fellBack.text()).toContain('id="app"')
+  }, 20_000)
+
+  // Regression: the proxy check used `startsWith`, so a client route sharing a
+  // proxy prefix was proxied instead of reaching the history fallback.
+  test('a client route sharing a proxy prefix still falls back', async () => {
+    const root = await makeFixture({
+      'index.html': SPA_HTML,
+      'src/main.ts': MAIN_TS,
+    })
+    const server = await createServer({
+      root,
+      logLevel: 'error',
+      plugins: [
+        createHtmlPlugin({
+          entry: 'src/main.ts',
+        }),
+      ],
+      server: {
+        proxy: {
+          '/api': 'http://127.0.0.1:1',
+        },
+      },
+    })
+    devServers.push(server)
+    await server.listen(0)
+    const port = server.httpServer.address().port
+
+    const res = await fetch(`http://localhost:${port}/apifoo`, {
+      headers: {
+        accept: 'text/html',
+      },
+    })
+    expect(res.status).toEqual(200)
+    expect(await res.text()).toContain('id="app"')
+
+    // the proxy is still engaged for a real proxy path, so the assertion
+    // above is not vacuous
+    const proxied = await fetch(`http://localhost:${port}/api/users`, {
+      headers: {
+        accept: 'text/html',
+      },
+    })
+    expect(proxied.status).not.toEqual(200)
   }, 20_000)
 })

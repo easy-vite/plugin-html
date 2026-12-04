@@ -125,7 +125,7 @@ describe('getPageConfig test.', () => {
     // v5: the fallback used to drop the global inject entirely.
     expect(page).toEqual({
       filename: 'index.html',
-      template: './index.html',
+      template: 'index.html',
       inject: {
         data: {
           global: true,

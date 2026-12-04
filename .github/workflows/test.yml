@@ -41,10 +41,13 @@ jobs:
       - run: pnpm install
 
       - name: Lint
-        run: pnpm oxlint .
+        run: pnpm lint
 
       - name: Format check
-        run: pnpm oxfmt . --check
+        run: pnpm format:check
+
+      - name: Object literal wrap check
+        run: pnpm check:wrap
 
       - name: Test
         run: pnpm test
@@ -63,3 +66,4 @@ jobs:
           pnpm --filter playground-basic build
           pnpm --filter playground-map build
           pnpm --filter playground-entry build
+          pnpm --filter playground-base build

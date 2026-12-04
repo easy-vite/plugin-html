@@ -91,6 +91,41 @@ describe('createInput test.', () => {
     })
   })
 
+  // Regression: `./` used to reach the key derivation verbatim, producing an
+  // input key like `.-public` and therefore a `.-public.html` output.
+  test('a ./ prefixed template is normalized before keying.', () => {
+    const input = createInput(
+      {
+        template: './public/index.html',
+      },
+      {
+        root: '/root',
+      } as any,
+    )
+    expect(input).toEqual({
+      index: path.resolve('/root', 'public/index.html'),
+    })
+  })
+
+  test('a ./ prefixed MPA template keeps its directory key.', () => {
+    const input = createInput(
+      {
+        pages: [
+          {
+            filename: 'other.html',
+            template: './sub/other.html',
+          },
+        ],
+      },
+      {
+        root: '/root',
+      } as any,
+    )
+    expect(input).toEqual({
+      sub: path.resolve('/root', 'sub/other.html'),
+    })
+  })
+
   // Regression for v4.2.0: the `config` hook runs before Vite assigns the
   // default root, so `viteConfig.root` is undefined there.
   test('undefined root falls back to process.cwd().', () => {

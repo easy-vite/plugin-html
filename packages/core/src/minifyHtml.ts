@@ -14,31 +14,23 @@ interface HtmlOutputChunk {
   type: 'chunk'
 }
 
-function getOptions(minify: boolean): MinifyOptions {
-  return {
-    collapseWhitespace: minify,
-    keepClosingSlash: minify,
-    removeComments: minify,
-    removeRedundantAttributes: minify,
-    removeScriptTypeAttributes: minify,
-    removeStyleLinkTypeAttributes: minify,
-    useShortDoctype: minify,
-    minifyCSS: minify,
-  }
+const DEFAULT_MINIFY_OPTIONS: MinifyOptions = {
+  collapseWhitespace: true,
+  keepClosingSlash: true,
+  removeComments: true,
+  removeRedundantAttributes: true,
+  removeScriptTypeAttributes: true,
+  removeStyleLinkTypeAttributes: true,
+  useShortDoctype: true,
+  minifyCSS: true,
 }
 
-export async function minifyHtml(html: string, minify: boolean | MinifyOptions) {
+export function minifyHtml(html: string, minify: boolean | MinifyOptions): Promise<string> {
   if (typeof minify === 'boolean' && !minify) {
-    return html
+    return Promise.resolve(html)
   }
-
-  let minifyOptions: boolean | MinifyOptions = minify
-
-  if (typeof minify === 'boolean' && minify) {
-    minifyOptions = getOptions(minify)
-  }
-
-  return await minifyFn(html, minifyOptions as MinifyOptions)
+  const minifyOptions = typeof minify === 'boolean' ? DEFAULT_MINIFY_OPTIONS : minify
+  return minifyFn(html, minifyOptions)
 }
 
 export function createMinifyHtmlPlugin({ minify = true }: UserOptions = {}): PluginOption {

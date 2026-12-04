@@ -68,4 +68,4 @@ Key oxfmt rules (`.oxfmtrc.json`): no semicolons, single quotes, trailing commas
 
 - Node `>=20.19`, pnpm `>=12`
 - Vite peer dependency `>=5.0.0`; built and tested against Vite 8 (Rolldown + Oxc)
-- CI (`.github/workflows/test.yml`) runs: lint → format check → test → build core → ESM/CJS smoke tests → build all three playgrounds. All must pass.
+- CI (`.github/workflows/test.yml`) runs: lint → format check → object-wrap check → test → build core → ESM/CJS smoke tests → build all four playgrounds. All must pass.

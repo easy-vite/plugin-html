@@ -6,8 +6,7 @@ import { parse } from 'node-html-parser'
 import path from 'node:path'
 import { glob } from 'tinyglobby'
 import history from 'connect-history-api-fallback'
-import { cp, rename, rm } from 'node:fs/promises'
-import { isDirEmpty } from './utils'
+import { cp, rename, rm, rmdir } from 'node:fs/promises'
 
 const DEFAULT_TEMPLATE = 'index.html'
 const ignoreDirs = ['.', '', '/']
@@ -16,6 +15,25 @@ const bodyInjectRE = /<\/body>/
 
 interface MoveOptions {
   overwrite?: boolean
+}
+
+/**
+ * The subset of Vite's config that input derivation reads. The `config` hook
+ * runs before Vite resolves `root`, so it is optional here.
+ */
+interface InputConfig {
+  root?: string
+  build?: {
+    rollupOptions?: {
+      input?: unknown
+    }
+  }
+}
+
+/** A page's routable identity: the short filename URL plus its template path. */
+interface PageRoute {
+  filename: string
+  template: string
 }
 
 /** The subset of `url.parse(req.url)` that the rewrite rules read. */
@@ -58,6 +76,24 @@ async function moveFile(src: string, dest: string, options: MoveOptions = {}) {
   }
 }
 
+/**
+ * Normalize a user-supplied template path to a root-relative POSIX path:
+ * `./public/a.html` → `public/a.html`, `public\a.html` → `public/a.html`.
+ * The input key, the rewrite regex and the served URL all read this one
+ * value, so a leading `./` can no longer leak into an output filename or
+ * silently break a route.
+ */
+function normalizeTemplatePath(template: string): string {
+  return template
+    .replace(/\\/g, '/')
+    .replace(/^(?:\.\/)+/, '')
+    .replace(/^\/+/, '')
+}
+
+function basenameWithoutHtml(template: string): string {
+  return path.basename(template).replace(/\.html$/, '')
+}
+
 function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
@@ -79,12 +115,24 @@ function stripBase(pathname: string, base: string): string {
   return pathname.startsWith(base) ? pathname.slice(base.length - 1) : pathname
 }
 
-/** Match with a path boundary: prefix `/static` hits `/static` and `/static/…`, never `/staticfoo` */
+/**
+ * Match with a path boundary: prefix `/static` hits `/static` and `/static/…`,
+ * never `/staticfoo`. Leading and trailing slashes are normalized so a user's
+ * `/api/` and `/api` behave the same.
+ */
 function matchesPathPrefix(pathname: string, prefixes: string[]): boolean {
   return prefixes.some((raw) => {
-    const prefix = raw.startsWith('/') ? raw : `/${raw}`
+    const prefix = `/${raw.replace(/^\/+/, '').replace(/\/+$/, '')}`
     return pathname === prefix || pathname.startsWith(`${prefix}/`)
   })
+}
+
+/** Resolve a page's route identity, applying the `index.html` defaults. */
+function toRoute(page: { filename?: string; template?: string }): PageRoute {
+  return {
+    filename: page.filename || DEFAULT_TEMPLATE,
+    template: normalizeTemplatePath(page.template || DEFAULT_TEMPLATE),
+  }
 }
 
 export function createPlugin(userOptions: UserOptions = {}): PluginOption {
@@ -120,7 +168,7 @@ export function createPlugin(userOptions: UserOptions = {}): PluginOption {
       env = loadEnv(viteConfig.mode, viteConfig.root, '')
     },
     config(conf) {
-      const input = createInput(userOptions, conf as unknown as ResolvedConfig)
+      const input = createInput(userOptions, conf)
 
       if (input) {
         return {
@@ -134,47 +182,28 @@ export function createPlugin(userOptions: UserOptions = {}): PluginOption {
     },
 
     configureServer(server) {
-      let _pages: {
-        filename: string
-        template: string
-      }[] = []
-      const rewrites: RewriteRule[] = []
-      if (!isMpa(viteConfig)) {
-        const template = userOptions.template || DEFAULT_TEMPLATE
-        const filename = DEFAULT_TEMPLATE
-        _pages.push({
-          filename,
-          template,
-        })
-      } else {
-        _pages = pages.map((page) => {
-          return {
-            filename: page.filename || DEFAULT_TEMPLATE,
-            template: page.template || DEFAULT_TEMPLATE,
-          }
-        })
-      }
+      const routes: PageRoute[] = isMpa(viteConfig)
+        ? pages.map((page) => toRoute(page))
+        : [toRoute(userOptions)]
       const proxy = viteConfig.server?.proxy ?? {}
       const baseUrl = viteConfig.base ?? '/'
       const proxyUrlKeys = Object.keys(proxy)
       const staticPathPrefixes = userOptions.staticPathPrefixes ?? []
 
-      let indexPage: {
-        filename: string
-        template: string
-      } | null = null
-      for (const page of _pages) {
-        if (page.filename !== 'index.html') {
-          rewrites.push(createRewire(page, baseUrl, proxyUrlKeys, staticPathPrefixes))
+      const rewrites: RewriteRule[] = []
+      let indexRoute: PageRoute | null = null
+      for (const route of routes) {
+        if (route.filename !== 'index.html') {
+          rewrites.push(createRewire(route, baseUrl, proxyUrlKeys, staticPathPrefixes))
         } else {
-          indexPage = page
+          indexRoute = route
         }
       }
 
       // ensure order
-      if (indexPage) {
+      if (indexRoute) {
         rewrites.push(
-          createRewire(indexPage, baseUrl, proxyUrlKeys, staticPathPrefixes, {
+          createRewire(indexRoute, baseUrl, proxyUrlKeys, staticPathPrefixes, {
             catchAll: true,
           }),
         )
@@ -193,22 +222,20 @@ export function createPlugin(userOptions: UserOptions = {}): PluginOption {
       handler: transformIndexHtmlHandler,
     },
     async closeBundle() {
-      const dirs: string[] = []
+      // Templates come from `pages` in MPA mode. An MPA configured directly
+      // through `build.rollupOptions.input` has no template list to relocate.
+      const templates =
+        isMpa(viteConfig) || pages.length
+          ? pages.map((page) => page.template || DEFAULT_TEMPLATE)
+          : [template]
 
-      if (isMpa(viteConfig) || pages.length) {
-        for (const page of pages) {
-          const dir = path.dirname(page.template)
-          if (!ignoreDirs.includes(dir)) {
-            dirs.push(dir)
-          }
-        }
-      } else {
-        const dir = path.dirname(template)
-        if (!ignoreDirs.includes(dir)) {
-          dirs.push(dir)
-        }
-      }
-      const outputDirs = [...new Set(dirs)]
+      const outputDirs = [
+        ...new Set(
+          templates
+            .map((temp) => path.dirname(normalizeTemplatePath(temp)))
+            .filter((dir) => !ignoreDirs.includes(dir)),
+        ),
+      ]
 
       // SPA with a root-level template — nothing to move, skip early (v5)
       if (!outputDirs.length) {
@@ -229,9 +256,17 @@ export function createPlugin(userOptions: UserOptions = {}): PluginOption {
       const moves = new Map<string, string>()
       for (const file of htmlFiles) {
         const dest = path.resolve(cwd, path.basename(file))
-        if (!moves.has(dest)) {
-          moves.set(dest, file)
+        const kept = moves.get(dest)
+        if (kept) {
+          if (verbose) {
+            // oxlint-disable-next-line no-console -- intentional user-facing notice in verbose mode
+            console.warn(
+              `@easy-vite/plugin-html: ${file} and ${kept} both write to ${dest}; keeping ${kept}.`,
+            )
+          }
+          continue
         }
+        moves.set(dest, file)
       }
       for (const [dest, src] of moves) {
         await moveFile(src, dest, {
@@ -239,21 +274,19 @@ export function createPlugin(userOptions: UserOptions = {}): PluginOption {
         })
       }
 
-      // clean empty dirs deepest-first so a parent is only removed after
-      // its children (ENOTEMPTY already handled by moveFile above)
+      // clean empty dirs deepest-first so a parent is only removed after its
+      // children. A single `rmdir` is enough: ENOTEMPTY already means "keep".
       const absDirs = outputDirs
         .map((dir) => path.resolve(cwd, dir))
         .sort((a, b) => b.length - a.length)
       for (const absDir of absDirs) {
         try {
-          if (await isDirEmpty(absDir)) {
-            await rm(absDir, {
-              recursive: true,
-              force: true,
-            })
-          }
+          await rmdir(absDir)
         } catch (err) {
-          if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+          const code = (err as NodeJS.ErrnoException).code
+          if (code !== 'ENOENT' && code !== 'ENOTEMPTY') {
+            throw err
+          }
         }
       }
     },
@@ -262,37 +295,29 @@ export function createPlugin(userOptions: UserOptions = {}): PluginOption {
 
 export function createInput(
   { pages = [], template = DEFAULT_TEMPLATE }: UserOptions,
-  viteConfig: ResolvedConfig,
+  viteConfig: InputConfig,
 ) {
   // The `config` hook runs before Vite assigns the default root, so
   // viteConfig.root may be undefined here — fall back to cwd (Vite's default).
   const root = viteConfig.root || process.cwd()
   const input: Record<string, string> = {}
-  if (isMpa(viteConfig) || pages?.length) {
-    const templates = pages.map((page) => page.template)
-    templates.forEach((temp) => {
-      let dirName = path.dirname(temp)
-      const file = path.basename(temp)
 
-      dirName = dirName.replace(/\s+/g, '').replace(/\//g, '-')
-
-      const key =
-        dirName === '.' || dirName === 'public' || !dirName ? file.replace(/\.html/, '') : dirName
-      input[key] = path.resolve(root, temp)
-    })
-
-    return input
-  } else {
-    const dir = path.dirname(template)
-    if (ignoreDirs.includes(dir)) {
-      return undefined
-    } else {
-      const file = path.basename(template)
-      const key = file.replace(/\.html/, '')
-      return {
-        [key]: path.resolve(root, template),
-      }
+  if (isMpa(viteConfig) || pages.length) {
+    for (const page of pages) {
+      const temp = normalizeTemplatePath(page.template || DEFAULT_TEMPLATE)
+      const dirName = path.dirname(temp).replace(/\s+/g, '').replace(/\//g, '-')
+      const file = basenameWithoutHtml(temp)
+      input[dirName === '.' || dirName === 'public' ? file : dirName] = path.resolve(root, temp)
     }
+    return input
+  }
+
+  const temp = normalizeTemplatePath(template)
+  if (ignoreDirs.includes(path.dirname(temp))) {
+    return undefined
+  }
+  return {
+    [basenameWithoutHtml(temp)]: path.resolve(root, temp),
   }
 }
 
@@ -310,8 +335,8 @@ export async function renderHtml(
   const { data, ejsOptions } = inject
 
   const ejsData: Record<string, unknown> = {
-    ...viteConfig?.env,
-    ...viteConfig?.define,
+    ...viteConfig.env,
+    ...viteConfig.define,
     ...env,
     ...data,
   }
@@ -342,9 +367,9 @@ export function getPage(
   return page
 }
 
-function isMpa(viteConfig: ResolvedConfig) {
-  const input = viteConfig?.build?.rollupOptions?.input ?? undefined
-  return typeof input !== 'string' && Object.keys(input || {}).length > 1
+function isMpa({ build }: InputConfig) {
+  const input = build?.rollupOptions?.input
+  return typeof input === 'object' && input !== null && Object.keys(input).length > 1
 }
 
 export function removeEntryScript(html: string, verbose = false) {
@@ -360,12 +385,12 @@ export function removeEntryScript(html: string, verbose = false) {
     return html
   }
   const removedNode: string[] = []
-  scriptNodes.forEach((item) => {
+  for (const item of scriptNodes) {
     removedNode.push(item.toString())
     // node-html-parser 9.0 tightened `parentNode` to `HTMLElement | null`
     item.parentNode?.removeChild(item)
-  })
-  if (verbose && removedNode.length) {
+  }
+  if (verbose) {
     // oxlint-disable-next-line no-console -- intentional user-facing notice in verbose mode
     console.warn(
       `@easy-vite/plugin-html: Since you have already configured entry, ${removedNode.toString()} is deleted. You may also delete it from the index.html.`,
@@ -397,8 +422,10 @@ export function getPageConfig(
   const root = viteConfig.root || process.cwd()
   const normalizedFilename = normalizePath(filename)
 
-  const page = pages.find((page) => {
-    const templatePath = normalizePath(path.resolve(root, page.template || DEFAULT_TEMPLATE))
+  const page = pages.find((item) => {
+    const templatePath = normalizePath(
+      path.resolve(root, normalizeTemplatePath(item.template || DEFAULT_TEMPLATE)),
+    )
     return templatePath === normalizedFilename
   })
 
@@ -410,16 +437,13 @@ export function getPageConfig(
   // inject so shared EJS data / tags still apply (v5: was silently dropped).
   return {
     filename: defaultPage,
-    template: `./${defaultPage}`,
+    template: defaultPage,
     inject: globalInject,
   }
 }
 
-function createRewire(
-  page: {
-    filename: string
-    template: string
-  },
+export function createRewire(
+  route: PageRoute,
   baseUrl: string,
   proxyUrlKeys: string[],
   staticPathPrefixes: string[],
@@ -433,9 +457,7 @@ function createRewire(
   // at its full template path (`/public/other.html`). Matching the template
   // path only (as ≤ v5.0.0 did) let short URLs fall through to the index
   // page — the issue #1 "template has no effect" symptom.
-  const prefixes = [...new Set([page.filename, page.template].filter(Boolean) as string[])].map(
-    (p) => `/${escapeRegExp(p)}`,
-  )
+  const prefixes = [...new Set([route.filename, route.template])].map((p) => `/${escapeRegExp(p)}`)
   return {
     from: catchAll ? /^/ : new RegExp(`^(?:${prefixes.join('|')})(/|$)`),
     to({ parsedUrl }: RewriteContext) {
@@ -449,13 +471,15 @@ function createRewire(
       }
 
       if (pathname === baseUrl || stripBase(pathname, baseUrl) === '/') {
-        return joinUrlPath(baseUrl, page.template)
+        return joinUrlPath(baseUrl, route.template)
       }
 
+      // Proxy URLs pass through untouched. `matchesPathPrefix` keeps the path
+      // boundary so a client route like `/apifoo` is not mistaken for `/api`.
       const isProxyUrl = proxyUrlKeys.some((item) =>
-        pathname.startsWith(joinUrlPath(baseUrl, item)),
+        matchesPathPrefix(pathname, [joinUrlPath(baseUrl, item)]),
       )
-      return isProxyUrl ? pathname : joinUrlPath(baseUrl, page.template)
+      return isProxyUrl ? pathname : joinUrlPath(baseUrl, route.template)
     },
   }
 }
