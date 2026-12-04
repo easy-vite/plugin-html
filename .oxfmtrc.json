@@ -6,5 +6,6 @@
   "singleQuote": true,
   "bracketSpacing": true,
   "trailingComma": "all",
-  "endOfLine": "lf"
+  "endOfLine": "lf",
+  "ignorePatterns": ["dsh-plugins"]
 }

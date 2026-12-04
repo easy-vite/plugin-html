@@ -15,9 +15,10 @@ jobs:
 
     strategy:
       matrix:
-        # pnpm 11 (see packageManager) requires Node >= 22.13, so 20.x cannot
-        # run the toolchain. Runtime compatibility with Node 20.19 is still
-        # guaranteed by `engines` in packages/core.
+        # Node 20 cannot run the dev toolchain: vitest 5 supports
+        # ^22.12 || ^24 || >=26 and lint-staged 17 needs >= 22.22.1.
+        # Runtime compatibility with Node 20.19 is still guaranteed by
+        # `engines` in packages/core, which is what consumers actually hit.
         node-version: [22.x, 24.x]
         os: [ubuntu-latest]
       fail-fast: false
@@ -28,7 +29,7 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 11.7.0
+          version: 12.15.0
 
       - name: Use Node.js ${{ matrix.node-version }}
         uses: actions/setup-node@v6

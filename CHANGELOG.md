@@ -1,3 +1,25 @@
+# [5.1.1] (2026-12-04)
+
+### Dependencies
+
+- 升级运行时依赖：`ejs` 7.0.1 → 7.0.2、`node-html-parser` 9.0.4 → 9.0.10（patch，无 API 变化）
+- 升级 `vite` 8.3.4 → 8.4.1、`vitest` 5.0.3 → 5.1.2、`oxlint` 1.87.0 → 1.96.0、`oxfmt` 0.72.0 → 0.81.0
+- 升级 `lint-staged` 17.6.0 → 17.6.3、`@types/node` 26.6.5 → 26.6.11、`@commitlint/cli` & `config-conventional` 21.2.3 → 21.3.0
+- 升级 playground 依赖：`vue` 3.5.43 → 3.5.46、`vue-router` 5.4.0 → 5.6.1、`axios` 1.20.0 → 1.22.0、`@vitejs/plugin-vue` 6.0.10 → 6.1.1
+- `typescript` 保留 6.0.3（6.x 最新；不升级至 7.x）
+
+### Chores
+
+- 包管理器 `pnpm` 11.7.0 → 12.15.0：CI 工作流同步，lockfile 新增 `packageManagerDependencies`（`lockfileVersion` 仍为 9.0，无格式破坏）
+- 根目录与 4 个 playground 的 `package.json` 补充 `"type": "module"`，消除 Vite 关于 `configLoader: 'native'` 的未来破坏性警告
+- `.oxfmtrc.json` 新增 `ignorePatterns`，将本地非仓库目录排除在格式化检查之外
+- 全仓版本同步至 5.1.1
+
+### Documentation
+
+- README 中英双语更新开发环境要求：Node `>=22.22`（原 `>=22.13`，真实下限由 `lint-staged` 17 决定）、pnpm `>=12`
+- CLAUDE.md 约束同步为 pnpm `>=12`
+
 # [5.1.0] (2026-10-13)
 
 ### Dependencies

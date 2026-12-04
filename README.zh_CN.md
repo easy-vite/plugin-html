@@ -280,7 +280,7 @@ pnpm lint       # 使用 oxlint 检查代码
 pnpm format     # 使用 oxfmt 格式化代码
 ```
 
-> 开发本仓库需要 Node `>=22.13` 与 pnpm `>=11`（发布后的插件本身支持 Node `>=20.19`）。代码检查使用 [oxlint](https://oxc.rs/docs/learn-tutorial/about-linter/introduction.html)，格式化使用 [oxfmt](https://oxc.rs/docs/learn-tutorial/about-formatter/introduction.html)。
+> 开发本仓库需要 Node `>=22.22` 与 pnpm `>=12`（发布后的插件本身支持 Node `>=20.19`）。代码检查使用 [oxlint](https://oxc.rs/docs/learn-tutorial/about-linter/introduction.html)，格式化使用 [oxfmt](https://oxc.rs/docs/learn-tutorial/about-formatter/introduction.html)。
 
 ## License
 

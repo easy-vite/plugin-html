@@ -280,7 +280,7 @@ pnpm lint       # lint with oxlint
 pnpm format     # format with oxfmt
 ```
 
-> Development requires Node `>=22.13` and pnpm `>=11` (the published plugin itself supports Node `>=20.19`). Linting is powered by [oxlint](https://oxc.rs/docs/learn-tutorial/about-linter/introduction.html) and formatting by [oxfmt](https://oxc.rs/docs/learn-tutorial/about-formatter/introduction.html).
+> Development requires Node `>=22.22` and pnpm `>=12` (the published plugin itself supports Node `>=20.19`). Linting is powered by [oxlint](https://oxc.rs/docs/learn-tutorial/about-linter/introduction.html) and formatting by [oxfmt](https://oxc.rs/docs/learn-tutorial/about-formatter/introduction.html).
 
 ## License
 

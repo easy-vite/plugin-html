@@ -1,6 +1,6 @@
 {
   "name": "@easy-vite/plugin-html-monorepo",
-  "version": "5.1.0",
+  "version": "5.1.1",
   "private": true,
   "homepage": "https://github.com/easy-vite/plugin-html/tree/master/#readme",
   "bugs": {
@@ -12,6 +12,7 @@
     "type": "git",
     "url": "https://github.com/easy-vite/plugin-html"
   },
+  "type": "module",
   "scripts": {
     "build:core": "pnpm --filter @easy-vite/plugin-html build",
     "dev:basic": "pnpm build:core && pnpm --parallel --filter @easy-vite/plugin-html --filter playground-basic run dev",
@@ -28,16 +29,16 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.3",
-    "@commitlint/config-conventional": "^21.2.3",
-    "@types/node": "^26.6.5",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@types/node": "^26.6.11",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
-    "oxfmt": "^0.72.0",
-    "oxlint": "^1.87.0",
+    "lint-staged": "^17.6.3",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
     "typescript": "^6.0.3",
-    "vite": "^8.3.4",
-    "vitest": "^5.0.3"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "lint-staged": {
     "*.{ts,tsx,vue,js,mjs,cjs}": [
@@ -52,5 +53,5 @@
   "engines": {
     "node": ">=20.19"
   },
-  "packageManager": "pnpm@11.7.0"
+  "packageManager": "pnpm@12.15.0"
 }
