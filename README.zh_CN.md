@@ -165,7 +165,7 @@ export default defineConfig({
 
 ## 升级到 v5
 
-v5 是一次现代化重构：清理了隐式行为与命名不一致，并大幅扩充测试（10 → 38 个，新增端到端 build/dev 覆盖）。
+v5 是一次现代化重构：清理了隐式行为与命名不一致，并大幅扩充测试（10 → 50 个，新增端到端 build/dev 覆盖）。
 
 **Breaking Changes**
 
@@ -193,7 +193,7 @@ v5 是一次现代化重构：清理了隐式行为与命名不一致，并大�
 
 3. 移除了 `getHtmlInPages` / `getHtmlPath` / `readHtml`（被意外导出的内部工具函数）。
 
-**v5 修复的问题**（完整列表见 [CHANGELOG](./CHANGELOG.md)）：页面匹配改用 vite `root`（原为 `process.cwd()`）；MPA 回退页保留全局 `inject`；透传前缀按路径边界匹配（`/static` 不再吞掉 `/staticfoo`）且返回原始请求路径；fallback 重写正则正确转义；配置了 entry 但文档中没有 module script 时不再重新序列化 HTML。
+**v5.x 修复的问题**（完整列表见 [CHANGELOG](./CHANGELOG.md)）：页面匹配改用 vite `root`（原为 `process.cwd()`）；MPA 回退页保留全局 `inject`；透传前缀与代理前缀均按路径边界匹配（`/static` 不再吞掉 `/staticfoo`，`/api` 不再吞掉 `/apifoo`）且返回原始请求路径；`template` 支持 `./` 前缀；fallback 重写正则正确转义；配置了 entry 但文档中没有 module script 时不再重新序列化 HTML。
 
 ## 参数说明
 

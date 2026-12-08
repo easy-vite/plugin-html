@@ -165,7 +165,7 @@ export default defineConfig({
 
 ## Migrating to v5
 
-v5 is a modernization release. It cleans up hidden behaviors and inconsistent naming, and ships a large test-suite expansion (10 → 38 tests, including end-to-end build/dev coverage).
+v5 is a modernization release. It cleans up hidden behaviors and inconsistent naming, and ships a large test-suite expansion (10 → 50 tests, including end-to-end build/dev coverage).
 
 **Breaking changes**
 
@@ -193,7 +193,7 @@ v5 is a modernization release. It cleans up hidden behaviors and inconsistent na
 
 3. `getHtmlInPages` / `getHtmlPath` / `readHtml` (unused internal helpers that were accidentally exported) were removed from the public surface.
 
-**Bug fixes shipped in v5** (see [CHANGELOG](./CHANGELOG.md) for the full list): page matching now uses the vite `root` instead of `process.cwd()`; the MPA fallback page keeps the global `inject`; pass-through prefixes match with a path boundary (`/static` no longer swallows `/staticfoo`) and return the original request path; the fallback rewrite regex is properly escaped; html documents without module scripts are no longer re-serialized when an entry is configured.
+**Fixed across v5.x** (see [CHANGELOG](./CHANGELOG.md) for the full list): page matching now uses the vite `root` instead of `process.cwd()`; the MPA fallback page keeps the global `inject`; pass-through prefixes and proxy prefixes match with a path boundary (`/static` no longer swallows `/staticfoo`, `/api` no longer swallows `/apifoo`) and return the original request path; template paths accept a leading `./`; the fallback rewrite regex is properly escaped; html documents without module scripts are no longer re-serialized when an entry is configured.
 
 ## Parameter Description
 

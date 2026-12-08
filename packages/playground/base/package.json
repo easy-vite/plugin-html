@@ -1,6 +1,6 @@
 {
   "name": "playground-base",
-  "version": "5.1.2",
+  "version": "5.1.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,6 +11,6 @@
     "@easy-vite/plugin-html": "workspace:*"
   },
   "devDependencies": {
-    "vite": "^8.4.1"
+    "vite": "^8.4.2"
   }
 }
